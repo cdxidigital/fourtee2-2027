@@ -121,7 +121,7 @@ export function MediaWorld() {
     <main className="media-world">
       <header className="site-header">
         <Link to="/" search={{ galaxy: 1 }} className="wordmark">
-          vecta
+          fourtee2
         </Link>
         <p className="header-note">PLANET / fourtee2media</p>
         <Link to="/" search={{ galaxy: 1 }} className="text-link">

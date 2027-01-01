@@ -31,12 +31,12 @@ export const galaxyWorlds: GalaxyWorld[] = [
   { id: "cdxi", name: "cdxi", type: "star", status: "ACTIVE", category: "creative", description: "Client work. It leaves the ship and stays apart from the constellation.", url: "/worlds/cdxi", x: 16, y: 74, scale: 1.05, color: "#c9b6ff", children: ["corporate clients", "outside the constellation"], keywords: ["cdxi", "star", "cluster", "clients"] },
   { id: "corporate", name: "corporate clients", label: "clients", type: "star", status: "ACTIVE", category: "client", description: "Client organisations. Origin Atlas connects through here, into cdxi.", url: "/worlds/corporate", x: 6, y: 50, scale: 0.82, color: "#9eb6e8", children: ["origin atlas", "identity", "systems"], keywords: ["corporate", "clients", "cluster", "cdxi", "atlas"] },
   { id: "outside", name: "outside the constellation", label: "outside", type: "star", status: "ACTIVE", category: "client", description: "Work that does not wear the constellation's name. It still connects through cdxi.", url: "/worlds/outside", x: 28, y: 58, scale: 0.78, color: "#e4c48a", children: ["independent work", "collaborations"], keywords: ["outside", "cluster", "clients", "cdxi", "constellation"] },
-  { id: "fourtee2", name: "vecta", type: "planet", status: "ACTIVE", category: "house", description: "The vecta universe. Every body here is a project, and it grows as the work does.", url: "/worlds/fourtee2", x: 48, y: 72, scale: 1, color: "#efe7d2", children: ["fourtee2travel", "fourtee2media", "4[you]2", "fourtee2digital"], keywords: ["vecta", "fourtee2", "constellation", "planets", "brands", "universe"] },
-  { id: "travel", name: "fourtee2travel", label: "travel", type: "planet", status: "ACTIVE", category: "travel", description: "Travel intelligence. It connects through vecta.", url: "https://travel.fourtee2.co", x: 34, y: 50, scale: 0.74, color: "#e3af5d", children: ["route intelligence", "field notes", "signal board"], keywords: ["travel", "routes", "flights", "stays", "value", "luxury"] },
+  { id: "fourtee2", name: "fourtee2", type: "planet", status: "ACTIVE", category: "house", description: "The fourtee2 universe. Every body here is a project, and it grows as the work does.", url: "/worlds/fourtee2", x: 48, y: 72, scale: 1, color: "#efe7d2", children: ["fourtee2travel", "fourtee2media", "4[you]2", "fourtee2digital"], keywords: ["fourtee2", "constellation", "planets", "brands", "universe"] },
+  { id: "travel", name: "fourtee2travel", label: "travel", type: "planet", status: "ACTIVE", category: "travel", description: "Travel intelligence. It connects through fourtee2.", url: "https://travel.fourtee2.co", x: 34, y: 50, scale: 0.74, color: "#e3af5d", children: ["route intelligence", "field notes", "signal board"], keywords: ["travel", "routes", "flights", "stays", "value", "luxury"] },
   { id: "fourtee2media", name: "fourtee2media", label: "media", type: "planet", status: "ACTIVE", category: "media", description: "The media brand. Podcasts, 4[music]2 and cinevo connect through here.", url: "https://media.fourtee2.co", x: 36, y: 32, scale: 0.8, color: "#0055FF", children: ["4[music]2", "Podcasts", "cinevo"], keywords: ["media", "fourtee2media", "broadcast", "podcast", "music", "signal", "blue", "cinevo"] },
   { id: "music", name: "4[music]2", type: "planet", status: "ACTIVE", category: "media", description: "Studio music. It connects through fourtee2media.", url: "/worlds/fourtee2media", x: 30, y: 16, scale: 0.58, color: "#3B6FFF", children: ["selected playlist", "frequency field", "signal queue"], keywords: ["music", "sound", "playlist", "studio", "media", "frequency", "fourtee2media"] },
   { id: "others", name: "Podcasts", type: "planet", status: "ACTIVE", category: "media", description: "The podcast. It connects through fourtee2media. The show is The Others in the Room.", url: "/worlds/fourtee2media", x: 40, y: 8, scale: 0.56, color: "#7EB6FF", children: ["the room", "voices", "episodes"], keywords: ["podcasts", "others", "room", "podcast", "episodes", "media", "fourtee2media", "voices"] },
-  { id: "you", name: "4[you]2", type: "planet", status: "BUILDING", category: "personal", description: "Ritual and care. It connects through vecta.", url: "/you", x: 58, y: 48, scale: 0.7, color: "#bd77ed", children: ["ritual field", "care protocols", "performance signals"], keywords: ["you", "ritual", "care", "personal", "energy"] },
+  { id: "you", name: "4[you]2", type: "planet", status: "BUILDING", category: "personal", description: "Ritual and care. It connects through fourtee2.", url: "/you", x: 58, y: 48, scale: 0.7, color: "#bd77ed", children: ["ritual field", "care protocols", "performance signals"], keywords: ["you", "ritual", "care", "personal", "energy"] },
   { id: "fourtee2digital", name: "fourtee2digital", label: "digital", type: "planet", status: "ACTIVE", category: "technology", description: "Digital systems. fourtee2 labs connects through here.", url: "https://digital.fourtee2.co", x: 74, y: 36, scale: 0.72, color: "#5ac4e8", children: ["products", "AI systems", "fourtee2 labs"], keywords: ["technology", "digital", "AI", "products", "fourtee2digital", "labs"] },
   { id: "cinevo", name: "cinevo", type: "planet", status: "BUILDING", category: "media", description: "A private library. It connects through fourtee2media, not through digital.", url: "https://cinevo.fourtee2.digital", x: 62, y: 14, scale: 0.54, color: "#54c9ec", children: ["server", "library", "profiles"], keywords: ["media", "server", "library", "cinevo", "fourtee2media"] },
   { id: "fourtee2labs", name: "fourtee2 labs", label: "labs", type: "planet", status: "EXPLORING", category: "research", description: "Research and prototypes. It connects through fourtee2digital.", url: "/worlds/fourtee2labs", x: 80, y: 18, scale: 0.56, color: "#eab75e", children: ["prototypes", "research", "experiments"], keywords: ["research", "labs", "AI", "experiments", "fourtee2digital"] },
@@ -70,7 +70,7 @@ export type JourneyId = "cluster" | "family" | "void";
 
 export const journeys: { id: JourneyId; title: string; line: string; stops: string[] }[] = [
   { id: "cluster", title: "THE CLUSTER", line: "Client work, off the constellation.", stops: ["cdxi", "corporate", "origin-atlas", "outside"] },
-  { id: "family", title: "THE CONSTELLATION", line: "The brands of vecta.", stops: ["fourtee2", "fourtee2media", "music", "others", "cinevo", "travel", "you", "fourtee2digital", "fourtee2labs"] },
+  { id: "family", title: "THE CONSTELLATION", line: "The brands of fourtee2.", stops: ["fourtee2", "fourtee2media", "music", "others", "cinevo", "travel", "you", "fourtee2digital", "fourtee2labs"] },
   { id: "void", title: "THE VOID", line: "New worlds, still forming.", stops: ["fleshsesh", "academy", "meat", "sinorgy-models", "fleshvu"] },
 ];
 
@@ -140,7 +140,7 @@ export function worldLabel(world: GalaxyWorld) {
 
 export function isWordmark(name: string) {
   const lower = name.toLowerCase();
-  return lower === "vecta" || (name !== "fourtee2media" && (lower.includes("fourtee2") || name.startsWith("4[")));
+  return lower === "fourtee2" || (name !== "fourtee2media" && (lower.includes("fourtee2") || name.startsWith("4[")));
 }
 
 export type WorldMaterial = {
@@ -149,7 +149,7 @@ export type WorldMaterial = {
 };
 
 export const worldMaterials: Record<string, WorldMaterial> = {
-  fourtee2: { fieldNote: "The centre of the vecta universe. The other bodies leave from here, and each one changes as its work does.", observation: "Travel, media, ritual, digital. None of them are finished." },
+  fourtee2: { fieldNote: "The centre of the fourtee2 universe. The other bodies leave from here, and each one changes as its work does.", observation: "Travel, media, ritual, digital. None of them are finished." },
   travel: { fieldNote: "Route intelligence begins with a human preference, then resolves the world around it.", observation: "Routes reframed through price, place and pace." },
   fourtee2media: { fieldNote: "Podcasts, studio music and cinevo, all held by the media field.", observation: "The library sits with the signal." },
   music: { fieldNote: "Studio-produced music from fourtee2media. Play it from the media field.", observation: "Frequency, held by the media field." },
@@ -158,7 +158,7 @@ export const worldMaterials: Record<string, WorldMaterial> = {
   cinevo: { fieldNote: "A fourtee2media project. A private library that stays close to its owner.", observation: "Memory becomes a system when it can be returned to." },
   cdxi: { fieldNote: "A star. Client work gathers here and stays part of the cluster.", observation: "Close work. Not a planet." },
   corporate: { fieldNote: "Organisations that hire the practice. The work stays with the client.", observation: "Part of the cluster." },
-  outside: { fieldNote: "Projects that do not wear the vecta name. They still belong to the cluster.", observation: "Outside the constellation. Still in the cluster." },
+  outside: { fieldNote: "Projects that do not wear the fourtee2 name. They still belong to the cluster.", observation: "Outside the constellation. Still in the cluster." },
   fleshsesh: { fieldNote: "A new world forming in the void, with the academy, the meat app, sinorgy, and fleshvu.", observation: "Not yet a planet. Already a world." },
   academy: { fieldNote: "The teaching arm of fleshsesh. Sessions, study and the practice of presence.", observation: "Study connects through fleshsesh." },
   meat: { fieldNote: "The app for the work of the body. Sessions logged, training kept close.", observation: "The practice needs a place to live." },
@@ -203,16 +203,16 @@ export const worldSystems: Record<string, WorldSystem[]> = {
     { id: "sharing-key", title: "Sharing Key", description: "Generate temporary access keys for guest observers.", actionLabel: "GENERATE", detail: "New key valid for 24 hours." },
   ],
   fourtee2: [
-    { id: "family", title: "Constellation Index", description: "Travel, media, ritual and digital. All of them leave from vecta.", actionLabel: "LIST", detail: "Media holds the broadcasts and cinevo. Digital holds labs." },
-    { id: "naming", title: "Naming", description: "What belongs to vecta, and what must live elsewhere.", actionLabel: "READ", detail: "Outside work routes to cdxi. Culture routes to fleshsesh." },
+    { id: "family", title: "Constellation Index", description: "Travel, media, ritual and digital. All of them leave from fourtee2.", actionLabel: "LIST", detail: "Media holds the broadcasts and cinevo. Digital holds labs." },
+    { id: "naming", title: "Naming", description: "What belongs to fourtee2, and what must live elsewhere.", actionLabel: "READ", detail: "Outside work routes to cdxi. Culture routes to fleshsesh." },
   ],
   corporate: [
-    { id: "roster", title: "Client Roster", description: "Active organisations, and Origin Atlas.", actionLabel: "OPEN", detail: "Origin Atlas reports here. Nothing on this roster is a vecta brand." },
+    { id: "roster", title: "Client Roster", description: "Active organisations, and Origin Atlas.", actionLabel: "OPEN", detail: "Origin Atlas reports here. Nothing on this roster is a fourtee2 brand." },
     { id: "delivery", title: "Delivery", description: "How a client engagement moves from brief to field.", actionLabel: "INSPECT", detail: "Brief, system, handover. The client keeps the work." },
   ],
   outside: [
-    { id: "ledger", title: "Outside Ledger", description: "Projects that are not part of the constellation.", actionLabel: "SCAN", detail: "If it does not carry the vecta name, it is recorded here." },
-    { id: "boundary", title: "Boundary", description: "The line between a vecta brand and an outside project.", actionLabel: "READ", detail: "Named brands report to vecta. Everything else reports to cdxi." },
+    { id: "ledger", title: "Outside Ledger", description: "Projects that are not part of the constellation.", actionLabel: "SCAN", detail: "If it does not carry the fourtee2 name, it is recorded here." },
+    { id: "boundary", title: "Boundary", description: "The line between a fourtee2 brand and an outside project.", actionLabel: "READ", detail: "Named brands report to fourtee2. Everything else reports to cdxi." },
   ],
   academy: [
     { id: "curriculum", title: "Curriculum", description: "Study paths inside the fleshsesh academy.", actionLabel: "BROWSE", detail: "Presence, performance and the long session." },
@@ -224,7 +224,7 @@ export const worldSystems: Record<string, WorldSystem[]> = {
   ],
   cdxi: [
     { id: "venture-pipeline", title: "Venture Pipeline", description: "Active stages of current ideas and systems in motion.", actionLabel: "INSPECT", detail: "Corporate clients and outside work both report here." },
-    { id: "brand-governance", title: "Brand Governance", description: "Strict visual and narrative rules for cdxi ventures.", actionLabel: "READ", detail: "Governance version 4.2. The vecta wordmark stays with the universe." },
+    { id: "brand-governance", title: "Brand Governance", description: "Strict visual and narrative rules for cdxi ventures.", actionLabel: "READ", detail: "Governance version 4.2. The fourtee2 wordmark stays with the universe." },
   ],
   fleshsesh: [
     { id: "session-ledger", title: "Session Ledger", description: "History of presence and performance in the academy.", actionLabel: "VIEW", detail: "12 sessions completed. Performance rating: HIGH." },

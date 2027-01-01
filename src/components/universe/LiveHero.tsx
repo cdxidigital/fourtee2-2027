@@ -10,7 +10,7 @@ const lanes = [
 ];
 
 const titles: { id: string; journey: JourneyId; name: string; line: string }[] = [
-  { id: "fourtee2", journey: "family", name: "vecta", line: "The constellation" },
+  { id: "fourtee2", journey: "family", name: "fourtee2", line: "The constellation" },
   { id: "cdxi", journey: "cluster", name: "cdxi", line: "Client practice" },
   { id: "fourtee2media", journey: "family", name: "media", line: "Picture, music, podcasts" },
   { id: "travel", journey: "family", name: "travel", line: "Travel intelligence" },
@@ -110,8 +110,8 @@ export function LiveHero({ onEnter }: { onEnter: (journey?: JourneyId) => void }
         </div>
         <div className="gate-copy">
           <p className="eyebrow">A UNIVERSE</p>
-          <h1 id="hero-title" className="wordmark">vecta</h1>
-          <p className="gate-lead">The cluster holds the work of others. The constellation holds the brands of vecta. The void is where new worlds are still being made.</p>
+          <h1 id="hero-title" className="wordmark">fourtee2</h1>
+          <p className="gate-lead">The cluster holds the work of others. The constellation holds the brands of fourtee2. The void is where new worlds are still being made.</p>
         </div>
         <div className="gate-lanes" role="group" aria-label="Destinations">
           {lanes.map((lane) => {
@@ -184,7 +184,7 @@ export function LiveHero({ onEnter }: { onEnter: (journey?: JourneyId) => void }
             <button key={title.id} type="button" className="shelf-card" onClick={() => begin(title.journey)} disabled={Boolean(launch || ticket)}>
               <img src={`/universe/${title.id}.jpg`} alt="" width={640} height={360} />
               <span>
-                <b className={title.name === "vecta" ? "wordmark" : undefined}>{title.name}</b>
+                <b className={title.name === "fourtee2" ? "wordmark" : undefined}>{title.name}</b>
                 <small>{title.line}</small>
               </span>
             </button>

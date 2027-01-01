@@ -26,7 +26,7 @@ export function HomeUniverse({ entered, journey }: { entered: boolean; journey?:
     <div className={entered ? "shell is-entered" : "shell"}>
       <header className={entered ? "site-header" : "site-header site-header--gate"}>
         <button type="button" className="wordmark" onClick={() => request("map")}>
-          vecta
+          fourtee2
         </button>
         {entered ? (
           <nav className="site-nav" aria-label="Galaxy navigation">
