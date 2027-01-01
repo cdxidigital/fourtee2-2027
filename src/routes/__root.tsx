@@ -3,7 +3,7 @@ import { AuthProvider } from "@/lib/auth/provider";
 import { PreviewHostBridge } from "@/components/preview-host-bridge";
 import appCss from "../styles.css?url";
 
-const APP_NAME = "vecta — A Universe";
+const APP_NAME = "fourtee2 — A Universe";
 
 function shareHost() {
   const raw = String(
@@ -30,7 +30,7 @@ export const Route = createRootRoute({
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1" },
       { title: APP_NAME },
-      { name: "description", content: "vecta — a universe. The constellation, the client cluster, and the worlds still being made." },
+      { name: "description", content: "fourtee2 — a universe. The constellation, the client cluster, and the worlds still being made." },
       { name: "theme-color", content: "#030405" },
       ...(xBanner ? [{ property: "x:game:image", content: xBanner }] : []),
     ],

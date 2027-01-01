@@ -18,11 +18,10 @@ const growth: Record<string, WorldGrowth> = {
     stage: "ESTABLISHED",
     formed: 94,
     since: "2026-03",
-    now: "The vecta universe is the house. New work leaves from here, and the body holds.",
+    now: "The fourtee2 universe is the house. New work leaves from here, and the body holds.",
     marks: [
       { when: "2026-06", change: "The brands gathered into one field." },
       { when: "2026-10", change: "Media and digital took their own addresses." },
-      { when: "2026-12", change: "The universe took the name vecta." },
     ],
   },
   cdxi: {
@@ -50,7 +49,7 @@ const growth: Record<string, WorldGrowth> = {
     stage: "LIVE",
     formed: 74,
     since: "2026-07",
-    now: "Independent work has a place. It does not wear the vecta name.",
+    now: "Independent work has a place. It does not wear the fourtee2 name.",
     marks: [
       { when: "2026-08", change: "Outside projects were recorded apart from the brands." },
       { when: "2026-12", change: "The boundary with the constellation was named." },

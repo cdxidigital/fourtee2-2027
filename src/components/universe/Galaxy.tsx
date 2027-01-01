@@ -87,9 +87,9 @@ type Frame = "all" | keyof typeof frameMembers;
 
 const frameScale: Record<Frame, number> = { all: 1, cluster: 3.15, family: 1.58, void: 2.65 };
 const frameLine: Record<Frame, string> = {
-  all: "THE VECTA UNIVERSE",
+  all: "THE fourtee2 UNIVERSE",
   cluster: "THE CLUSTER / CLIENT WORK",
-  family: "THE CONSTELLATION / VECTA",
+  family: "THE CONSTELLATION / fourtee2",
   void: "THE VOID / NEW WORLDS",
 };
 
@@ -436,10 +436,10 @@ export function GalaxyExplorer({
       id="galaxy"
       className={`galaxy${searching ? " is-searching" : ""}${departing ? " is-departing" : ""}${inFlight ? " is-flight" : ""}${cruise ? " is-arriving" : ""}${depth > 0 ? " is-travelling" : ""}${dragging ? " is-dragging" : ""}${frame !== "all" ? " is-framed" : ""}`}
       style={{ ...style, "--travel": String(depth + (departing ? 1.4 : 0)), "--pitch": String(pitch), "--ox": `${focusPoint?.x ?? 50}%`, "--oy": `${focusPoint?.y ?? 40}%` } as CSSProperties}
-      aria-label="vecta universe"
+      aria-label="fourtee2 universe"
     >
       <div className="galaxy-topline">
-        <span>THE VECTA UNIVERSE</span>
+        <span>THE fourtee2 UNIVERSE</span>
         <span>
           {frameLine[frame]} / {galaxyWorlds.length} WORLDS{focus ? ` / ${depthLabel}` : ""}
         </span>
@@ -794,10 +794,10 @@ export function GalaxyExplorer({
         </section>
       )}
       {aboutOpen && (
-        <section className="overlay overlay-about" role="dialog" aria-modal="true" aria-label="About vecta">
+        <section className="overlay overlay-about" role="dialog" aria-modal="true" aria-label="About fourtee2">
           <button type="button" className="overlay-close" onClick={() => setAboutOpen(false)}>CLOSE</button>
           <p className="eyebrow">ABOUT</p>
-          <h2 className="wordmark">vecta</h2>
+          <h2 className="wordmark">fourtee2</h2>
           <p className="about-lede">A universe of brands, projects and ideas. Each one has a place, and that place changes as the work does.</p>
           <div className="arrivals">
             <p className="arrivals-count">
@@ -831,7 +831,7 @@ export function GalaxyExplorer({
               Give every project a place you can see, and let that place grow as the project grows.
             </span>
             <span>
-              <b>WHAT VECTA IS</b>
+              <b>WHAT fourtee2 IS</b>
               A house you can walk through. Client work is the cluster. Our brands are the constellation. New ideas are the void.
             </span>
           </div>

@@ -26,7 +26,7 @@ export function BoardView() {
     <main className="board">
       <header className="site-header">
         <Link to="/" search={{ galaxy: undefined }} className="wordmark">
-          vecta
+          fourtee2
         </Link>
         <p className="header-note">SIGNAL BOARD / THIS DEVICE</p>
         <Link to="/" search={{ galaxy: 1 }} className="text-link">

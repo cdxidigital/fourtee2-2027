@@ -20,8 +20,8 @@ export function PortalView({ portal }: { portal: PortalKey }) {
   return (
     <div className={`portal portal--${data.key}`}>
       <header className="site-header">
-        <Link to="/" search={{ galaxy: undefined }} className="wordmark" aria-label="Return to vecta">
-          vecta
+        <Link to="/" search={{ galaxy: undefined }} className="wordmark" aria-label="Return to fourtee2">
+          fourtee2
         </Link>
         <p className="header-note">{data.eyebrow}</p>
         <nav className="site-nav" aria-label="Portal navigation">
@@ -96,7 +96,7 @@ export function PortalView({ portal }: { portal: PortalKey }) {
         <footer className="site-footer">
           <p>END OF CURRENT FIELD</p>
           <Link to="/" search={{ galaxy: undefined }} className="wordmark">
-            vecta
+            fourtee2
           </Link>
           <span>RETURN TO THE UNIVERSE</span>
         </footer>

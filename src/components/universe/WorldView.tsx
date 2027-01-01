@@ -72,7 +72,7 @@ export function WorldView({ slug }: { slug: string }) {
     <main className="world" style={style}>
       <header className="site-header">
         <Link to="/" search={{ galaxy: 1 }} className="wordmark">
-          vecta
+          fourtee2
         </Link>
         <p className="header-note">
           {world.type.toUpperCase()} / {world.name}
@@ -170,7 +170,7 @@ export function WorldView({ slug }: { slug: string }) {
       <footer className="site-footer">
         <p>END OF WORLD VIEW</p>
         <Link to="/" search={{ galaxy: 1 }} className="wordmark">
-          vecta
+          fourtee2
         </Link>
       </footer>
     </main>

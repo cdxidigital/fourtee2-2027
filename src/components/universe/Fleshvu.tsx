@@ -36,7 +36,7 @@ export function FleshvuBrowser() {
     <main className="fleshvu">
       <header className="site-header">
         <Link to="/" search={{ galaxy: 1 }} className="wordmark">
-          vecta
+          fourtee2
         </Link>
         <p className="header-note">WORLD / fleshvu browser</p>
         <Link to="/" search={{ galaxy: 1 }} className="text-link">
