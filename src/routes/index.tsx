@@ -16,6 +16,7 @@ export const Route = createFileRoute("/")({
 });
 
 function HomePage() {
-  const { galaxy, journey } = Route.useSearch();
-  return <HomeUniverse entered={galaxy === 1} journey={journey} />;
+  const { journey, galaxy } = Route.useSearch();
+  const entered = galaxy === 1 || Boolean(journey);
+  return <HomeUniverse entered={entered} journey={journey} />;
 }

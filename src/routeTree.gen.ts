@@ -11,6 +11,8 @@
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as BoardRouteImport } from './routes/board'
+import { Route as DigitalRouteImport } from './routes/digital'
+import { Route as MediaRouteImport } from './routes/media'
 import { Route as MusicRouteImport } from './routes/music'
 import { Route as TravelRouteImport } from './routes/travel'
 import { Route as YouRouteImport } from './routes/you'
@@ -24,6 +26,16 @@ const IndexRoute = IndexRouteImport.update({
 const BoardRoute = BoardRouteImport.update({
   id: '/board',
   path: '/board',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const DigitalRoute = DigitalRouteImport.update({
+  id: '/digital',
+  path: '/digital',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const MediaRoute = MediaRouteImport.update({
+  id: '/media',
+  path: '/media',
   getParentRoute: () => rootRouteImport,
 } as any)
 const MusicRoute = MusicRouteImport.update({
@@ -50,6 +62,8 @@ const WorldsSlugRoute = WorldsSlugRouteImport.update({
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/board': typeof BoardRoute
+  '/digital': typeof DigitalRoute
+  '/media': typeof MediaRoute
   '/music': typeof MusicRoute
   '/travel': typeof TravelRoute
   '/you': typeof YouRoute
@@ -58,6 +72,8 @@ export interface FileRoutesByFullPath {
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/board': typeof BoardRoute
+  '/digital': typeof DigitalRoute
+  '/media': typeof MediaRoute
   '/music': typeof MusicRoute
   '/travel': typeof TravelRoute
   '/you': typeof YouRoute
@@ -67,6 +83,8 @@ export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
   '/board': typeof BoardRoute
+  '/digital': typeof DigitalRoute
+  '/media': typeof MediaRoute
   '/music': typeof MusicRoute
   '/travel': typeof TravelRoute
   '/you': typeof YouRoute
@@ -74,13 +92,31 @@ export interface FileRoutesById {
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/' | '/board' | '/music' | '/travel' | '/you' | '/worlds/$slug'
+  fullPaths:
+    | '/'
+    | '/board'
+    | '/digital'
+    | '/media'
+    | '/music'
+    | '/travel'
+    | '/you'
+    | '/worlds/$slug'
   fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/board' | '/music' | '/travel' | '/you' | '/worlds/$slug'
+  to:
+    | '/'
+    | '/board'
+    | '/digital'
+    | '/media'
+    | '/music'
+    | '/travel'
+    | '/you'
+    | '/worlds/$slug'
   id:
     | '__root__'
     | '/'
     | '/board'
+    | '/digital'
+    | '/media'
     | '/music'
     | '/travel'
     | '/you'
@@ -90,6 +126,8 @@ export interface FileRouteTypes {
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   BoardRoute: typeof BoardRoute
+  DigitalRoute: typeof DigitalRoute
+  MediaRoute: typeof MediaRoute
   MusicRoute: typeof MusicRoute
   TravelRoute: typeof TravelRoute
   YouRoute: typeof YouRoute
@@ -110,6 +148,20 @@ declare module '@tanstack/react-router' {
       path: '/board'
       fullPath: '/board'
       preLoaderRoute: typeof BoardRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/digital': {
+      id: '/digital'
+      path: '/digital'
+      fullPath: '/digital'
+      preLoaderRoute: typeof DigitalRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/media': {
+      id: '/media'
+      path: '/media'
+      fullPath: '/media'
+      preLoaderRoute: typeof MediaRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/music': {
@@ -146,6 +198,8 @@ declare module '@tanstack/react-router' {
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   BoardRoute: BoardRoute,
+  DigitalRoute: DigitalRoute,
+  MediaRoute: MediaRoute,
   MusicRoute: MusicRoute,
   TravelRoute: TravelRoute,
   YouRoute: YouRoute,

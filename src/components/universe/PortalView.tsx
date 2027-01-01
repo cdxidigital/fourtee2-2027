@@ -20,12 +20,12 @@ export function PortalView({ portal }: { portal: PortalKey }) {
   return (
     <div className={`portal portal--${data.key}`}>
       <header className="site-header">
-        <Link to="/" search={{ galaxy: undefined }} className="wordmark" aria-label="Return to fourtee2">
-          fourtee2
+        <Link to="/" search={{ galaxy: undefined }} className="wordmark" aria-label="Return to vecta">
+          vecta
         </Link>
         <p className="header-note">{data.eyebrow}</p>
         <nav className="site-nav" aria-label="Portal navigation">
-          <Link to="/travel" className={data.key === "travel" ? "is-current" : ""}>TRAVEL</Link>
+          <a href="https://travel.fourtee2.co">TRAVEL</a>
           <Link to="/music" className={data.key === "music" ? "is-current" : ""}>MUSIC</Link>
           <Link to="/you" className={data.key === "you" ? "is-current" : ""}>YOU</Link>
           <span className="nav-split" aria-hidden="true" />
@@ -96,7 +96,7 @@ export function PortalView({ portal }: { portal: PortalKey }) {
         <footer className="site-footer">
           <p>END OF CURRENT FIELD</p>
           <Link to="/" search={{ galaxy: undefined }} className="wordmark">
-            fourtee2
+            vecta
           </Link>
           <span>RETURN TO THE UNIVERSE</span>
         </footer>
@@ -321,6 +321,8 @@ function MusicPlayer() {
   const [failed, setFailed] = useState(false);
   const audioRef = useRef<HTMLAudioElement>(null);
 
+  const handoff = useRef(false);
+
   useEffect(() => {
     const audio = audioRef.current;
     if (!audio) return;
@@ -328,7 +330,11 @@ function MusicPlayer() {
       audio.pause();
       return;
     }
-    void audio.play().then(() => setFailed(false)).catch(() => {
+    void audio.play().then(() => {
+      handoff.current = false;
+      setFailed(false);
+    }).catch(() => {
+      handoff.current = false;
       setPlaying(false);
       setFailed(true);
     });
@@ -360,7 +366,7 @@ function MusicPlayer() {
           />
           <div className="queue" role="listbox" aria-label="Playlist">
             {selectedPlaylist.tracks.map((item, index) => (
-              <button key={item.id} type="button" role="option" aria-selected={track.id === item.id} className={track.id === item.id ? "is-active" : ""} onClick={() => { setTrack(item); setPlaying(false); setTime(0); setFailed(false); }}>
+              <button key={item.id} type="button" role="option" aria-selected={track.id === item.id} className={track.id === item.id ? "is-active" : ""} onClick={() => { handoff.current = false; setTrack(item); setPlaying(false); setTime(0); setFailed(false); }}>
                 <span>{String(index + 1).padStart(2, "0")}</span>
                 <strong>{item.title}</strong>
                 <em>{item.detail}</em>
@@ -381,7 +387,10 @@ function MusicPlayer() {
             preload="none"
             src={`https://cdn1.suno.ai/${track.id}.mp3`}
             onPlay={() => setPlaying(true)}
-            onPause={() => setPlaying(false)}
+            onPause={() => {
+              if (handoff.current) return;
+              setPlaying(false);
+            }}
             onLoadedMetadata={(event) => setDuration(event.currentTarget.duration)}
             onTimeUpdate={(event) => setTime(event.currentTarget.currentTime)}
             onEnded={() => {
@@ -391,6 +400,7 @@ function MusicPlayer() {
                 setPlaying(false);
                 return;
               }
+              handoff.current = true;
               setTime(0);
               setFailed(false);
               setTrack(next);

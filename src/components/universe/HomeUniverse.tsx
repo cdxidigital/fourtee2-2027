@@ -24,18 +24,24 @@ export function HomeUniverse({ entered, journey }: { entered: boolean; journey?:
 
   return (
     <div className={entered ? "shell is-entered" : "shell"}>
-      <header className="site-header">
+      <header className={entered ? "site-header" : "site-header site-header--gate"}>
         <button type="button" className="wordmark" onClick={() => request("map")}>
-          fourtee2
+          vecta
         </button>
-        <nav className="site-nav" aria-label="Galaxy navigation">
-          <button type="button" className={current === "map" ? "is-current" : ""} onClick={() => request("map")}>MAP</button>
-          <button type="button" className={current === "worlds" ? "is-current" : ""} onClick={() => request("worlds")}>WORLDS</button>
-          <button type="button" className={current === "search" ? "is-current" : ""} onClick={() => request("search")}>SEARCH</button>
-          <button type="button" className={current === "about" ? "is-current" : ""} onClick={() => request("about")}>ABOUT</button>
-          <span className="nav-split" aria-hidden="true" />
-          <Link to="/board">BOARD</Link>
-        </nav>
+        {entered ? (
+          <nav className="site-nav" aria-label="Galaxy navigation">
+            <button type="button" className={current === "map" ? "is-current" : ""} onClick={() => request("map")}>MAP</button>
+            <button type="button" className={current === "worlds" ? "is-current" : ""} onClick={() => request("worlds")}>WORLDS</button>
+            <button type="button" className={current === "search" ? "is-current" : ""} onClick={() => request("search")}>SEARCH</button>
+            <button type="button" className={current === "about" ? "is-current" : ""} onClick={() => request("about")}>ABOUT</button>
+            <span className="nav-split" aria-hidden="true" />
+            <Link to="/board">BOARD</Link>
+          </nav>
+        ) : (
+          <button type="button" className="text-link" onClick={() => enter()}>
+            MAP
+          </button>
+        )}
       </header>
       <main>
         {entered ? (
@@ -44,15 +50,6 @@ export function HomeUniverse({ entered, journey }: { entered: boolean; journey?:
           <LiveHero onEnter={enter} />
         )}
       </main>
-      {!entered ? (
-        <footer className="site-footer">
-          <p>TRANSMISSION COMPLETE</p>
-          <button type="button" className="wordmark" onClick={() => request("map")}>
-            fourtee2
-          </button>
-          <span>THE UNIVERSE IS STILL EXPANDING.</span>
-        </footer>
-      ) : null}
     </div>
   );
 }

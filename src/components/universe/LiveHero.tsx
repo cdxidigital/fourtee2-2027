@@ -1,185 +1,196 @@
-import { useCallback, useEffect, useMemo, useState, type CSSProperties } from "react";
-import { LocalSky } from "@/components/universe/LocalSky";
-import { readAtmosphere } from "@/lib/universe/weather";
+import { useEffect, useRef, useState } from "react";
 import { journeys, type JourneyId } from "@/lib/universe/catalog";
-import {
-  describeVibe,
-  getAtmosphereProfile,
-  identifyVibe,
-  readWorldSignal,
-  saveWorldSignal,
-  type SignalVibe,
-  type WorldSignalSnapshot,
-} from "@/lib/universe/atmosphere";
+import { readWorldSignal } from "@/lib/universe/atmosphere";
+import { readTraveller, saveTraveller } from "@/lib/universe/traveller";
 
-const PERTH = { latitude: -31.9523, longitude: 115.8613, label: "PERTH / ORIGIN SIGNAL" };
+const lanes = [
+  { id: "cluster" as const, index: "01" },
+  { id: "family" as const, index: "02" },
+  { id: "void" as const, index: "03" },
+];
 
-const fallback: WorldSignalSnapshot = {
-  location: PERTH.label,
-  temperature: null,
-  wind: null,
-  cloud: null,
-  code: null,
-  isDay: false,
-  vibe: "night",
-  updatedAt: null,
-};
-
-function formatClock(iso: string | null, origin: boolean) {
-  const value = iso ? new Date(iso) : new Date();
-  return new Intl.DateTimeFormat("en-AU", {
-    hour: "2-digit",
-    minute: "2-digit",
-    hourCycle: "h23",
-    timeZone: origin ? "Australia/Perth" : undefined,
-  }).format(value);
-}
+const titles: { id: string; journey: JourneyId; name: string; line: string }[] = [
+  { id: "fourtee2", journey: "family", name: "vecta", line: "The constellation" },
+  { id: "cdxi", journey: "cluster", name: "cdxi", line: "Client practice" },
+  { id: "fourtee2media", journey: "family", name: "media", line: "Picture, music, podcasts" },
+  { id: "travel", journey: "family", name: "travel", line: "Travel intelligence" },
+  { id: "cinevo", journey: "family", name: "cinevo", line: "Private library" },
+  { id: "music", journey: "family", name: "4[music]2", line: "Studio music" },
+  { id: "others", journey: "family", name: "Podcasts", line: "The Others in the Room" },
+  { id: "fleshsesh", journey: "void", name: "fleshsesh", line: "Culture and new worlds" },
+  { id: "fleshvu", journey: "void", name: "fleshvu", line: "Browser" },
+  { id: "fourtee2digital", journey: "family", name: "digital", line: "Product and systems" },
+];
 
 export function LiveHero({ onEnter }: { onEnter: (journey?: JourneyId) => void }) {
-  const [place, setPlace] = useState(PERTH);
-  const [signal, setSignal] = useState<WorldSignalSnapshot>(fallback);
-  const [busy, setBusy] = useState(false);
-  const [message, setMessage] = useState("TUNING TO PERTH ATMOSPHERE");
-  const [clock, setClock] = useState("—");
-  const [launch, setLaunch] = useState<JourneyId | null>(null);
-  const chosen = journeys.find((item) => item.id === launch);
+  const stage = useRef<HTMLElement>(null);
+  const [ticket, setTicket] = useState<JourneyId | "map" | null>(null);
+  const [launch, setLaunch] = useState<JourneyId | "map" | null>(null);
+  const [name, setName] = useState("");
+  const [from, setFrom] = useState("");
+  const chosen = journeys.find((item) => item.id === (launch ?? ticket));
 
-  const loadSignal = useCallback(async (latitude: number, longitude: number, location: string) => {
-    setBusy(true);
-    setMessage("READING LIVE ATMOSPHERE");
-    try {
-      const current = await readAtmosphere({ data: { latitude, longitude } });
-      if (!current) throw new Error("unavailable");
-      const isDay = current.is_day === 1;
-      const code = current.weather_code ?? null;
-      const cloud = current.cloud_cover ?? null;
-      const next: WorldSignalSnapshot = {
-        location,
-        temperature: current.temperature_2m ?? null,
-        wind: current.wind_speed_10m ?? null,
-        cloud,
-        code,
-        isDay,
-        vibe: identifyVibe(code, cloud, isDay),
-        updatedAt: new Date().toISOString(),
-      };
-      setSignal(next);
-      saveWorldSignal(next);
-      setPlace({ latitude, longitude, label: location });
-      setMessage(`${describeVibe(next.vibe)} / LIVE`);
-    } catch {
-      const cached = readWorldSignal();
-      if (cached) setSignal(cached);
-      setMessage("LIVE SIGNAL UNAVAILABLE / ORBIT CONTINUES");
-    } finally {
-      setBusy(false);
+  useEffect(() => {
+    const saved = readTraveller();
+    const signal = readWorldSignal();
+    if (saved) {
+      setName(saved.name);
+      setFrom(saved.from || signal?.location || "");
+    } else if (signal?.location) {
+      setFrom(signal.location);
     }
   }, []);
 
   useEffect(() => {
-    const cached = readWorldSignal();
-    if (cached) setSignal(cached);
-    void loadSignal(PERTH.latitude, PERTH.longitude, PERTH.label);
-  }, [loadSignal]);
+    const node = stage.current;
+    if (!node || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    let tx = 0;
+    let ty = 0;
+    let x = 0;
+    let y = 0;
+    let frame = 0;
+    const onMove = (event: PointerEvent) => {
+      const rect = node.getBoundingClientRect();
+      tx = (event.clientX - rect.left) / rect.width - 0.5;
+      ty = (event.clientY - rect.top) / rect.height - 0.5;
+    };
+    const tick = () => {
+      x += (tx - x) * 0.055;
+      y += (ty - y) * 0.055;
+      node.style.setProperty("--mx", x.toFixed(4));
+      node.style.setProperty("--my", y.toFixed(4));
+      frame = requestAnimationFrame(tick);
+    };
+    node.addEventListener("pointermove", onMove);
+    frame = requestAnimationFrame(tick);
+    return () => {
+      cancelAnimationFrame(frame);
+      node.removeEventListener("pointermove", onMove);
+    };
+  }, []);
 
-  useEffect(() => {
-    const tick = () => setClock(formatClock(signal.updatedAt, signal.location === PERTH.label));
-    tick();
-    const timer = window.setInterval(tick, 30000);
-    return () => window.clearInterval(timer);
-  }, [signal.updatedAt, signal.location]);
-
-  function begin(id: JourneyId) {
-    if (launch) return;
-    const calm = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    setLaunch(id);
-    window.setTimeout(() => onEnter(id), calm ? 0 : 1680);
+  function begin(id?: JourneyId) {
+    if (launch || ticket) return;
+    setTicket(id ?? "map");
   }
 
-  const useNearby = () => {
-    if (!navigator.geolocation) {
-      setMessage("NEARBY SIGNAL NOT SUPPORTED / PERTH REMAINS ACTIVE");
-      return;
-    }
-    setMessage("REQUESTING NEARBY ATMOSPHERE");
-    navigator.geolocation.getCurrentPosition(
-      (position) => void loadSignal(position.coords.latitude, position.coords.longitude, "NEARBY / YOUR SIGNAL"),
-      () => setMessage("LOCATION NOT SHARED / PERTH REMAINS ACTIVE"),
-      { enableHighAccuracy: false, timeout: 8000, maximumAge: 600000 },
-    );
-  };
-
-  const profile = useMemo(() => getAtmosphereProfile(signal.vibe, signal.isDay), [signal.isDay, signal.vibe]);
-  const style = {
-    "--signal-sky": profile.sky,
-    "--signal-glow": profile.glow,
-    "--signal-horizon": profile.horizon,
-    "--signal-stars": String(profile.starOpacity),
-    "--signal-drift": String(profile.drift),
-    "--world-wind": String(Math.min(1, Math.max(0.16, (signal.wind ?? 10) / 54))),
-  } as CSSProperties;
-
-  const temperature = signal.temperature === null ? "—" : `${Math.round(signal.temperature)}°C`;
-  const wind = signal.wind === null ? "—" : `${Math.round(signal.wind)} km/h`;
+  function board() {
+    const traveller = name.trim();
+    if (!traveller || launch || !ticket) return;
+    saveTraveller({ name: traveller, from: from.trim() });
+    const calm = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const next = ticket === "map" ? undefined : ticket;
+    setLaunch(ticket);
+    window.setTimeout(() => onEnter(next), calm ? 0 : 1200);
+  }
 
   return (
-    <section className={`hero vibe-${signal.vibe as SignalVibe}`} style={style} aria-labelledby="hero-title">
-      <LocalSky latitude={place.latitude} longitude={place.longitude} place={place.label} starOpacity={profile.starOpacity} />
-      <div className="hero-copy">
-        <p className="eyebrow">A BRAND UNIVERSE / THE SKY FROM HERE</p>
-        <h1 id="hero-title" className="wordmark hero-mark">
-          fourtee2
-        </h1>
-        <p className="hero-statement">
-          A universe of brands, ideas,
-          <br />
-          technology & experiences.
-        </p>
-        <div className="departures">
-          <p className="eyebrow">FROM HERE / PICK A JOURNEY</p>
-          {journeys.map((journey) => (
-            <button key={journey.id} type="button" className="departure" onClick={() => begin(journey.id)} disabled={Boolean(launch)}>
-              <b>{journey.title}</b>
-              <span>{journey.line}</span>
+    <>
+      <section ref={stage} className={`gate${launch ? " is-leaving" : ""}`} aria-labelledby="hero-title">
+        <div className="gate-depth" aria-hidden="true">
+          <div className="gate-sky" />
+          <svg className="gate-vectors" viewBox="0 0 1200 800" preserveAspectRatio="xMidYMid slice">
+            <g fill="none" stroke="currentColor" strokeWidth="1.1">
+              <path d="M90 640 L250 150 L410 640" />
+              <path d="M250 150 L560 390" />
+              <path d="M410 640 L760 210" />
+              <path d="M760 210 L1040 120 L1160 390 L900 560 Z" />
+              <path d="M560 390 L900 560" />
+              <path d="M560 390 L760 210" />
+            </g>
+            <g fill="currentColor">
+              <circle cx="250" cy="150" r="3.2" />
+              <circle cx="410" cy="640" r="2.4" />
+              <circle cx="560" cy="390" r="2.6" />
+              <circle cx="760" cy="210" r="3" />
+              <circle cx="1040" cy="120" r="2.2" />
+              <circle cx="900" cy="560" r="2.4" />
+            </g>
+          </svg>
+        </div>
+        <div className="gate-copy">
+          <p className="eyebrow">A UNIVERSE</p>
+          <h1 id="hero-title" className="wordmark">vecta</h1>
+          <p className="gate-lead">The cluster holds the work of others. The constellation holds the brands of vecta. The void is where new worlds are still being made.</p>
+        </div>
+        <div className="gate-lanes" role="group" aria-label="Destinations">
+          {lanes.map((lane) => {
+            const journey = journeys.find((item) => item.id === lane.id);
+            if (!journey) return null;
+            return (
+              <button key={lane.id} type="button" onClick={() => begin(lane.id)} disabled={Boolean(launch || ticket)}>
+                <span>{lane.index}</span>
+                <b>{journey.title}</b>
+                <em>{journey.line}</em>
+              </button>
+            );
+          })}
+        </div>
+        <button type="button" className="gate-ship" onClick={() => begin()} disabled={Boolean(launch || ticket)}>
+          <img src="/universe/start.png?v=rear" alt="" />
+          <span>ENTER THE UNIVERSE</span>
+        </button>
+        {ticket && !launch ? (
+          <form
+            className="boarding"
+            onSubmit={(event) => {
+              event.preventDefault();
+              board();
+            }}
+          >
+            <p className="eyebrow">BOARDING</p>
+            <h2>The shuttle</h2>
+            <p className="boarding-dest">{chosen ? chosen.title : "THE UNIVERSE"}</p>
+            <label>
+              Traveller
+              <input value={name} onChange={(event) => setName(event.target.value)} placeholder="Your name" autoComplete="name" required />
+            </label>
+            <label>
+              From
+              <input value={from} onChange={(event) => setFrom(event.target.value)} placeholder="Where you leave from" autoComplete="address-level2" />
+            </label>
+            <p className="boarding-to">
+              <span>To</span>
+              <b>{chosen ? chosen.line : "The whole field, from the shuttle."}</b>
+            </p>
+            <div className="boarding-actions">
+              <button type="button" onClick={() => setTicket(null)}>Stay</button>
+              <button type="submit" disabled={!name.trim()}>Board</button>
+            </div>
+          </form>
+        ) : null}
+        {launch ? (
+          <div className="lift" role="status">
+            <div className="lift-warp" aria-hidden="true">
+              {Array.from({ length: 18 }, (_, index) => (
+                <i key={index} style={{ left: `${3 + index * 5.4}%`, animationDelay: `${(index % 5) * 0.08}s` }} />
+              ))}
+            </div>
+            <div className="lift-copy">
+              <p className="eyebrow">DEPARTING</p>
+              <h2>{name.trim()}</h2>
+              <p>
+                {(from.trim() || "Origin")} → {chosen ? chosen.title : "THE UNIVERSE"}
+              </p>
+            </div>
+          </div>
+        ) : null}
+      </section>
+      <section className="shelf" aria-label="The brands">
+        <p className="eyebrow">THE BRANDS</p>
+        <p className="shelf-lead">Each name opens in the field. The further it sits, the deeper the flight.</p>
+        <div className="shelf-row">
+          {titles.map((title) => (
+            <button key={title.id} type="button" className="shelf-card" onClick={() => begin(title.journey)} disabled={Boolean(launch || ticket)}>
+              <img src={`/universe/${title.id}.jpg`} alt="" width={640} height={360} />
+              <span>
+                <b className={title.name === "vecta" ? "wordmark" : undefined}>{title.name}</b>
+                <small>{title.line}</small>
+              </span>
             </button>
           ))}
-          <button type="button" className="text-link" onClick={() => onEnter()} disabled={Boolean(launch)}>
-            OR DRIFT THE MAP
-          </button>
         </div>
-      </div>
-      <aside className="world-signal" aria-live="polite" aria-label="Live world signal">
-        <div className="world-signal-head">
-          <span>WORLD SIGNAL</span>
-          <strong>{describeVibe(signal.vibe)}</strong>
-        </div>
-        <p>
-          {signal.location} · {clock} · {temperature} · WIND {wind}
-        </p>
-        <small>{message}</small>
-        <div className="world-signal-actions">
-          <button type="button" onClick={() => void loadSignal(PERTH.latitude, PERTH.longitude, PERTH.label)} disabled={busy}>
-            REFRESH PERTH
-          </button>
-          <button type="button" onClick={useNearby} disabled={busy}>
-            USE MY ATMOSPHERE
-          </button>
-        </div>
-      </aside>
-      {chosen ? (
-        <div className="lift" role="status">
-          <div className="lift-warp" aria-hidden="true">
-            {Array.from({ length: 16 }, (_, index) => (
-              <i key={index} style={{ left: `${4 + index * 6}%`, animationDelay: `${(index % 5) * 0.11}s` }} />
-            ))}
-          </div>
-          <div className="lift-copy">
-            <p className="eyebrow">LEAVING THE GROUND</p>
-            <h2>{chosen.title}</h2>
-            <p>{chosen.line}</p>
-          </div>
-        </div>
-      ) : null}
-    </section>
+      </section>
+    </>
   );
 }

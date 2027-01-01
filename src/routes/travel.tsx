@@ -1,6 +1,18 @@
-import { createFileRoute } from "@tanstack/react-router";
-import { PortalView } from "@/components/universe/PortalView";
+import { createFileRoute, redirect } from "@tanstack/react-router";
+import { useEffect } from "react";
+
+const DESTINATION = "https://travel.fourtee2.co";
 
 export const Route = createFileRoute("/travel")({
-  component: () => <PortalView portal="travel" />,
+  beforeLoad: () => {
+    throw redirect({ href: DESTINATION });
+  },
+  component: TravelRedirect,
 });
+
+function TravelRedirect() {
+  useEffect(() => {
+    window.location.replace(DESTINATION);
+  }, []);
+  return null;
+}

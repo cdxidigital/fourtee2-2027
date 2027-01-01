@@ -26,7 +26,7 @@ export function BoardView() {
     <main className="board">
       <header className="site-header">
         <Link to="/" search={{ galaxy: undefined }} className="wordmark">
-          fourtee2
+          vecta
         </Link>
         <p className="header-note">SIGNAL BOARD / THIS DEVICE</p>
         <Link to="/" search={{ galaxy: 1 }} className="text-link">
@@ -60,16 +60,27 @@ function Group({ title, href, action, items, empty }: { title: string; href: "/t
     <div className="board-group">
       <div className="section-head">
         <p className="eyebrow">{title}</p>
-        <Link to={href}>{action}</Link>
+        {href === "/travel" ? (
+          <a href="https://travel.fourtee2.co">{action}</a>
+        ) : (
+          <Link to={href}>{action}</Link>
+        )}
       </div>
       {items.length ? (
         <ul>
           {items.map((item) => (
             <li key={`${item.signalType}-${item.sourceId}`}>
-              <Link to={item.href === "/travel" ? "/travel" : item.href === "/music" ? "/music" : item.href === "/you" ? "/you" : "/board"}>
-                <strong>{item.title}</strong>
-                <span>{item.subtitle}</span>
-              </Link>
+              {item.href === "/travel" || item.href.startsWith("http") ? (
+                <a href={item.href === "/travel" ? "https://travel.fourtee2.co" : item.href}>
+                  <strong>{item.title}</strong>
+                  <span>{item.subtitle}</span>
+                </a>
+              ) : (
+                <Link to={item.href === "/music" ? "/music" : item.href === "/you" ? "/you" : "/board"}>
+                  <strong>{item.title}</strong>
+                  <span>{item.subtitle}</span>
+                </Link>
+              )}
               <button type="button" onClick={() => removeSignal(item)}>RELEASE</button>
             </li>
           ))}

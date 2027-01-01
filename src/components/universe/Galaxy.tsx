@@ -8,6 +8,7 @@ import {
   isWordmark,
   searchWorlds,
   worldLabel,
+  worldByName,
   worldField,
   fieldOrder,
   fieldTitle,
@@ -19,7 +20,10 @@ import {
   type JourneyId,
 } from "@/lib/universe/catalog";
 import { CelestialBody } from "@/components/universe/CelestialBody";
+import { UniverseField } from "@/components/universe/UniverseField";
 import { getAtmosphereProfile, readWorldSignal, type WorldSignalSnapshot } from "@/lib/universe/atmosphere";
+import { growthOf } from "@/lib/universe/growth";
+import { readTraveller } from "@/lib/universe/traveller";
 
 export type NavIntent = "map" | "worlds" | "search" | "about" | null;
 
@@ -30,7 +34,7 @@ function hash(n: number) {
   return x - Math.floor(x);
 }
 
-const starColors = ["#f7f4ee", "#d7e4ff", "#ffe3b5", "#e6d4ff"];
+const starColors = ["#f4f1ea", "#f4f1ea", "#e7eefc"];
 
 function makeStars(count: number, seed: number, size: [number, number], opacity: [number, number]) {
   return Array.from({ length: count }, (_, index) => {
@@ -47,34 +51,67 @@ function makeStars(count: number, seed: number, size: [number, number], opacity:
   });
 }
 
-const dustStars = makeStars(170, 11, [0.5, 1.15], [0.12, 0.4]);
-const midStars = makeStars(54, 41, [1.15, 1.9], [0.4, 0.78]);
-const brightStars = makeStars(16, 88, [2.1, 3.4], [0.72, 1]);
+const dustStars = makeStars(70, 11, [0.4, 0.8], [0.18, 0.38]);
+const midStars = makeStars(22, 41, [0.9, 1.3], [0.45, 0.7]);
+const brightStars = makeStars(7, 88, [1.4, 1.9], [0.75, 0.95]);
 const warpRays = Array.from({ length: 26 }, (_, index) => index * (360 / 26));
 
-function driftFor(id: string, t: number) {
-  let seed = 0;
-  for (let index = 0; index < id.length; index += 1) seed += id.charCodeAt(index);
-  const amp = id === "haus" ? 0.28 : 1.05 + (seed % 4) * 0.32;
-  const speed = 0.065 + (seed % 6) * 0.014;
-  const phase = seed * 0.65;
-  return {
-    x: Math.cos(t * speed + phase) * amp,
-    y: Math.sin(t * speed * 0.72 + phase * 1.2) * amp * 0.8,
-  };
-}
+const volumeZ: Record<string, number> = {
+  cdxi: 80,
+  corporate: 30,
+  outside: 0,
+  "origin-atlas": -200,
+  fourtee2: 60,
+  travel: -40,
+  you: -50,
+  fourtee2media: -180,
+  fourtee2digital: -150,
+  music: -360,
+  others: -400,
+  cinevo: -380,
+  fourtee2labs: -480,
+  fleshsesh: 20,
+  academy: -200,
+  meat: -160,
+  "sinorgy-models": -420,
+  fleshvu: -460,
+};
 
-function curve(a: { x: number; y: number }, b: { x: number; y: number }) {
-  const dx = b.x - a.x;
-  const dy = b.y - a.y;
-  const cx = (a.x + b.x) / 2 - dy * 0.1;
-  const cy = (a.y + b.y) / 2 + dx * 0.1;
-  return `M ${a.x} ${a.y} Q ${cx} ${cy} ${b.x} ${b.y}`;
+const frameMembers = {
+  cluster: ["cdxi", "corporate", "outside", "origin-atlas"],
+  family: ["cdxi", "fourtee2", "music", "travel", "others", "fourtee2media", "you", "fourtee2digital", "cinevo", "fourtee2labs"],
+  void: ["fleshsesh", "academy", "meat", "sinorgy-models", "fleshvu"],
+} as const;
+
+type Frame = "all" | keyof typeof frameMembers;
+
+const frameScale: Record<Frame, number> = { all: 1, cluster: 3.15, family: 1.58, void: 2.65 };
+const frameLine: Record<Frame, string> = {
+  all: "THE VECTA UNIVERSE",
+  cluster: "THE CLUSTER / CLIENT WORK",
+  family: "THE CONSTELLATION / VECTA",
+  void: "THE VOID / NEW WORLDS",
+};
+
+function inFrame(frame: Frame, id: string) {
+  if (frame === "all") return true;
+  return (frameMembers[frame] as readonly string[]).includes(id);
 }
 
 function openWorld(navigate: ReturnType<typeof useNavigate>, world: GalaxyWorld) {
-  if (world.url === "/travel") void navigate({ to: "/travel" });
-  else if (world.url === "/music") void navigate({ to: "/music" });
+  if (world.url.startsWith("http")) {
+    window.location.assign(world.url);
+    return;
+  }
+  if (world.id === "music" || world.id === "others") {
+    void navigate({
+      to: "/worlds/$slug",
+      params: { slug: "fourtee2media" },
+      hash: world.id === "music" ? "studio" : "podcasts",
+    });
+    return;
+  }
+  if (world.url === "/music") void navigate({ to: "/music" });
   else if (world.url === "/you") void navigate({ to: "/you" });
   else void navigate({ to: "/worlds/$slug", params: { slug: world.id } });
 }
@@ -92,20 +129,19 @@ export function GalaxyExplorer({
 }) {
   const navigate = useNavigate();
   const [view, setView] = useState<View>({ x: 0, y: 0, zoom: 1 });
+  const [frame, setFrame] = useState<Frame>(journey ?? "all");
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [hoveredId, setHoveredId] = useState<string | null>(null);
   const [query, setQuery] = useState("");
   const [listOpen, setListOpen] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
   const [aboutOpen, setAboutOpen] = useState(false);
-  const [constellations, setConstellations] = useState(false);
-  const [contrast, setContrast] = useState(false);
   const [departing, setDeparting] = useState<string | null>(null);
   const [inFlight, setInFlight] = useState(false);
   const [caption, setCaption] = useState<{ kicker: string; title: string; line: string } | null>(null);
+  const [cruise, setCruise] = useState(true);
   const [dragging, setDragging] = useState(false);
   const [worldSignal, setWorldSignal] = useState<WorldSignalSnapshot | null>(null);
-  const [motion, setMotion] = useState(0);
   const mapRef = useRef<HTMLDivElement>(null);
   const [mapSize, setMapSize] = useState({ w: 960, h: 640 });
   const pointers = useRef<Map<number, { x: number; y: number }>>(new Map());
@@ -113,6 +149,7 @@ export function GalaxyExplorer({
   const pinch = useRef<{ distance: number; zoom: number } | null>(null);
   const searchRef = useRef<HTMLInputElement>(null);
   const flightTimer = useRef<number | null>(null);
+  const enterTimer = useRef<number | null>(null);
 
   function flyTo(world: GalaxyWorld, kicker?: string) {
     if (flightTimer.current) window.clearTimeout(flightTimer.current);
@@ -129,26 +166,48 @@ export function GalaxyExplorer({
     setCaption({
       kicker: kicker ?? fieldTitle[worldField(world.id)],
       title: world.name,
-      line: reach === 0 ? "NEAR FIELD" : reach === 1 ? "MID FIELD" : "DEEP FIELD",
+      line: reachLabel(reach),
     });
     flightTimer.current = window.setTimeout(() => {
       setInFlight(false);
       setCaption(null);
       flightTimer.current = null;
-    }, 2300);
+    }, 900);
   }
 
+  useEffect(() => () => {
+    if (enterTimer.current) window.clearTimeout(enterTimer.current);
+  }, []);
+
   useEffect(() => {
-    const route = journeyById(journey);
-    if (!route) return;
-    const world = findWorld(route.stops[1] ?? route.stops[0]);
+    if (journey) setFrame(journey);
     setSelectedId(null);
     setDeparting(null);
-    if (!world) return;
-    const timer = window.setTimeout(() => flyTo(world, route.title), 460);
+    setView({ x: 0, y: 0, zoom: 1 });
+    const calm = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const route = journeyById(journey);
+    const traveller = readTraveller();
+    if (calm) {
+      setCruise(false);
+      setInFlight(false);
+      setCaption(null);
+      return;
+    }
+    setCruise(true);
+    if (route) {
+      setCaption({
+        kicker: traveller ? `${traveller.name.toUpperCase()} ABOARD` : "SHUTTLE LOCKED",
+        title: route.title,
+        line: traveller?.from ? `${traveller.from} → ${route.line}` : route.line,
+      });
+    } else if (traveller) {
+      setCaption({ kicker: "ABOARD", title: traveller.name, line: traveller.from ? `${traveller.from} → the whole field` : "The whole field, from the shuttle." });
+    }
+    const release = window.setTimeout(() => setCruise(false), 90);
+    const done = window.setTimeout(() => setCaption(null), traveller || route ? 1400 : 800);
     return () => {
-      window.clearTimeout(timer);
-      if (flightTimer.current) window.clearTimeout(flightTimer.current);
+      window.clearTimeout(release);
+      window.clearTimeout(done);
     };
   }, [journey]);
 
@@ -173,23 +232,6 @@ export function GalaxyExplorer({
   }, []);
 
   useEffect(() => {
-    const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    if (reduced) return;
-    let frame = 0;
-    let last = 0;
-    const started = performance.now();
-    const tick = (now: number) => {
-      if (now - last > 32) {
-        last = now;
-        setMotion((now - started) / 1000);
-      }
-      frame = window.requestAnimationFrame(tick);
-    };
-    frame = window.requestAnimationFrame(tick);
-    return () => window.cancelAnimationFrame(frame);
-  }, []);
-
-  useEffect(() => {
     const node = mapRef.current;
     if (!node) return;
     const onWheel = (event: globalThis.WheelEvent) => {
@@ -201,10 +243,18 @@ export function GalaxyExplorer({
     return () => node.removeEventListener("wheel", onWheel);
   }, []);
 
-  function recenter() {
-    setView({ x: 0, y: 0, zoom: 1 });
+  function look(next: Frame) {
+    if (flightTimer.current) window.clearTimeout(flightTimer.current);
+    setFrame(next);
     setSelectedId(null);
     setDeparting(null);
+    setInFlight(false);
+    setCaption(null);
+    setView({ x: 0, y: 0, zoom: 1 });
+  }
+
+  function recenter() {
+    look("all");
   }
 
   useEffect(() => {
@@ -256,9 +306,17 @@ export function GalaxyExplorer({
   }, [aboutOpen, listOpen, searchOpen, selectedId]);
 
   const matches = useMemo(() => searchWorlds(query), [query]);
+  const arrivals = useMemo(
+    () => galaxyWorlds.filter((world) => {
+      const stage = growthOf(world.id).stage;
+      return stage === "SPARK" || stage === "FORMING";
+    }),
+    [],
+  );
   const matchIds = useMemo(() => new Set(matches.map((world) => world.id)), [matches]);
   const selected = selectedId ? findWorld(selectedId) : undefined;
   const atmosphere = worldSignal ? getAtmosphereProfile(worldSignal.vibe, worldSignal.isDay) : getAtmosphereProfile("night", false);
+  const passenger = readTraveller();
   const style = {
     "--signal-sky": atmosphere.sky,
     "--signal-glow": atmosphere.glow,
@@ -268,14 +326,18 @@ export function GalaxyExplorer({
 
   function selectWorld(world: GalaxyWorld) {
     if (drag.current?.moved) return;
-    setDeparting(null);
-    setSelectedId(world.id);
+    if (selectedId === world.id && !inFlight) return;
+    flyTo(world);
   }
 
   function enterWorld(world: GalaxyWorld) {
+    if (enterTimer.current) window.clearTimeout(enterTimer.current);
     setSelectedId(world.id);
     setDeparting(world.id);
-    window.setTimeout(() => openWorld(navigate, world), 920);
+    enterTimer.current = window.setTimeout(() => {
+      enterTimer.current = null;
+      openWorld(navigate, world);
+    }, 620);
   }
 
   function onPointerDown(event: ReactPointerEvent<HTMLDivElement>) {
@@ -294,6 +356,9 @@ export function GalaxyExplorer({
   }
 
   function onPointerMove(event: ReactPointerEvent<HTMLDivElement>) {
+    const rect = event.currentTarget.getBoundingClientRect();
+    event.currentTarget.style.setProperty("--lx", `${((event.clientX - rect.left) / rect.width) * 100}%`);
+    event.currentTarget.style.setProperty("--ly", `${((event.clientY - rect.top) / rect.height) * 100}%`);
     if (!pointers.current.has(event.pointerId)) return;
     pointers.current.set(event.pointerId, { x: event.clientX, y: event.clientY });
     if (pointers.current.size === 2 && pinch.current) {
@@ -332,26 +397,26 @@ export function GalaxyExplorer({
   }, [hoveredId]);
   const points = useMemo(() => {
     const next = new Map<string, { x: number; y: number }>();
-    for (const world of galaxyWorlds) {
-      const drift = driftFor(world.id, motion);
-      next.set(world.id, { x: world.x + drift.x, y: world.y + drift.y });
-    }
+    for (const world of galaxyWorlds) next.set(world.id, { x: world.x, y: world.y });
     return next;
-  }, [motion]);
+  }, []);
   const searching = searchOpen && query.trim().length > 0;
   const focusId = selectedId ?? hoveredId;
   const focus = focusId ? findWorld(focusId) : undefined;
   const depth = focus ? worldDepth(focus.id) : 0;
   const focusPoint = focusId ? points.get(focusId) : undefined;
-  const aim = departing ? 1 : selectedId ? 0.86 : hoveredId ? 0.2 : 0;
-  const camX = view.x + ((50 - (focusPoint?.x ?? 50)) / 100) * mapSize.w * aim;
-  const camY = view.y * 0.4 + ((38 - (focusPoint?.y ?? 38)) / 100) * mapSize.h * aim * 0.7;
-  const camZ = departing ? 280 + depth * 40 : inFlight ? 190 + depth * 42 : selectedId ? 70 + depth * 78 : hoveredId ? depth * 16 : 0;
-  const travelZoom = departing ? 1.55 + depth * 0.18 : inFlight ? 1.22 + depth * 0.14 : selectedId ? 1.06 + depth * 0.2 : hoveredId ? 1 + depth * 0.035 : 1;
-  const zoom = Math.min(2.55, view.zoom * travelZoom);
-  const pitch = departing ? 6 : inFlight ? 11 : 36 - aim * (10 + depth * 6);
-  const yaw = Math.max(-12, Math.min(12, view.x * 0.01 - ((focusPoint?.x ?? 50) - 50) * aim * 0.08));
-  const depthLabel = depth === 0 ? "NEAR FIELD" : depth === 1 ? "MID FIELD" : "DEEP FIELD";
+  const follow = frame === "void" ? points.get("fleshsesh") : frame === "all" ? undefined : points.get("cdxi");
+  const aim = departing ? 1 : selectedId ? 0.86 : hoveredId && frame === "all" ? 0.2 : 0;
+  const travelZoom = departing ? 1.35 + depth * 0.16 : selectedId ? 1.08 + depth * 0.18 : 1;
+  const zoom = cruise ? 0.92 : Math.min(frame === "all" ? 2.4 : 4.2, view.zoom * frameScale[frame] * travelZoom);
+  const framed = frame !== "all";
+  const anchor = framed ? ((selectedId || departing) && focusPoint ? focusPoint : follow) : focusPoint;
+  const camX = framed ? ((50 - (anchor?.x ?? 50)) / 100) * mapSize.w * zoom : view.x + ((50 - (focusPoint?.x ?? 50)) / 100) * mapSize.w * aim;
+  const camY = framed ? ((46 - (anchor?.y ?? 46)) / 100) * mapSize.h * zoom : view.y * 0.35 + ((40 - (focusPoint?.y ?? 40)) / 100) * mapSize.h * aim * 0.55;
+  const camZ = cruise ? 0 : departing ? 160 + depth * 50 : selectedId ? 70 + depth * 55 : 70;
+  const pitch = cruise ? 58 : departing ? 28 : selectedId ? Math.max(32, 50 - depth * 4) : 54;
+  const yaw = framed ? 0 : Math.max(-12, Math.min(12, view.x * 0.01 - ((focusPoint?.x ?? 50) - 50) * aim * 0.08));
+  const depthLabel = reachLabel(depth);
   const pathIds = useMemo(() => {
     const ids = new Set<string>();
     if (!focusId) return ids;
@@ -369,14 +434,14 @@ export function GalaxyExplorer({
   return (
     <section
       id="galaxy"
-      className={`galaxy${searching ? " is-searching" : ""}${contrast ? " is-contrast" : ""}${departing ? " is-departing" : ""}${inFlight ? " is-flight" : ""}${depth > 0 ? " is-travelling" : ""}${dragging ? " is-dragging" : ""}${constellations ? " show-groups" : ""}`}
+      className={`galaxy${searching ? " is-searching" : ""}${departing ? " is-departing" : ""}${inFlight ? " is-flight" : ""}${cruise ? " is-arriving" : ""}${depth > 0 ? " is-travelling" : ""}${dragging ? " is-dragging" : ""}${frame !== "all" ? " is-framed" : ""}`}
       style={{ ...style, "--travel": String(depth + (departing ? 1.4 : 0)), "--pitch": String(pitch), "--ox": `${focusPoint?.x ?? 50}%`, "--oy": `${focusPoint?.y ?? 40}%` } as CSSProperties}
-      aria-label="fourtee2 galaxy map"
+      aria-label="vecta universe"
     >
       <div className="galaxy-topline">
-        <span>GALAXY // 001</span>
+        <span>THE VECTA UNIVERSE</span>
         <span>
-          ONE HOUSE / {galaxyWorlds.length} WORLDS / {depthLabel}
+          {frameLine[frame]} / {galaxyWorlds.length} WORLDS{focus ? ` / ${depthLabel}` : ""}
         </span>
       </div>
       <div
@@ -388,6 +453,18 @@ export function GalaxyExplorer({
         onPointerCancel={onPointerEnd}
         onWheel={(event: WheelEvent) => event.preventDefault()}
       >
+        <UniverseField
+          frame={frame}
+          selectedId={selectedId}
+          hoveredId={hoveredId}
+          zoom={view.zoom}
+          panX={view.x}
+          panY={view.y}
+          onHover={setHoveredId}
+          onSelect={selectWorld}
+          onOpen={enterWorld}
+        />
+        {false ? (
         <div className="galaxy-scene">
         <div
           className="galaxy-field"
@@ -395,7 +472,9 @@ export function GalaxyExplorer({
             transform: `translate3d(${camX}px, ${camY}px, ${camZ}px) rotateX(${pitch}deg) rotateY(${yaw}deg) scale(${zoom})`,
           }}
         >
+          <div className="volume-floor" aria-hidden="true" />
           <div className="galaxy-disk" aria-hidden="true" />
+          <div className="cine-horizon" aria-hidden="true" />
           <div className="starfield starfield--far" aria-hidden="true">
             {dustStars.map((star, index) => (
               <i key={index} className="star" style={{ left: star.left, top: star.top, opacity: star.opacity, width: star.size, height: star.size, background: star.color, animationDelay: star.delay }} />
@@ -419,7 +498,7 @@ export function GalaxyExplorer({
             <span>THE VOID</span>
           </div>
           <div className="region region--family" aria-hidden="true">
-            <span>THE FAMILY</span>
+            <span>THE CONSTELLATION</span>
           </div>
           <div className="links3d" aria-hidden="true">
             {galaxyRelationships.map((link) => {
@@ -441,10 +520,11 @@ export function GalaxyExplorer({
                     ? " is-void"
                     : "";
               const hot = (selectedId === link.source || selectedId === link.target) || (hotIds?.has(link.source) && hotIds.has(link.target));
+              const offFrame = !inFrame(frame, link.source) || !inFrame(frame, link.target);
               return (
                 <i
                   key={`${link.source}-${link.target}`}
-                  className={`link3d${hot ? " is-active" : ""}${kind}`}
+                  className={`link3d${hot ? " is-active" : ""}${kind}${offFrame ? " is-off" : ""}`}
                   style={{
                     left: `${source.x}%`,
                     top: `${source.y}%`,
@@ -457,7 +537,8 @@ export function GalaxyExplorer({
           </div>
           {galaxyWorlds.map((world) => {
             const dimmed = searching && !matchIds.has(world.id);
-            const quiet = Boolean(hotIds && !hotIds.has(world.id));
+            const framedOut = !inFrame(frame, world.id);
+            const quiet = framedOut || Boolean(hotIds && !hotIds.has(world.id));
             const offPath = depth > 0 && !pathIds.has(world.id);
             const reach = worldDepth(world.id);
             return (
@@ -465,7 +546,7 @@ export function GalaxyExplorer({
                 key={world.id}
                 type="button"
                 className={`planet planet--${world.type}${selectedId === world.id ? " is-selected" : ""}${dimmed ? " is-dimmed" : ""}${quiet ? " is-quiet" : ""}${offPath ? " is-offpath" : ""}`}
-                style={{ left: `${points.get(world.id)?.x ?? world.x}%`, top: `${points.get(world.id)?.y ?? world.y}%`, "--accent": world.color, "--scale": String(world.scale), "--depth": String(reach), "--z": String(depthZ(reach)) } as CSSProperties}
+                style={{ left: `${points.get(world.id)?.x ?? world.x}%`, top: `${points.get(world.id)?.y ?? world.y}%`, "--accent": world.color, "--scale": String(world.scale), "--depth": String(reach), "--z": String(volumeZ[world.id] ?? depthZ(reach)) } as CSSProperties}
                 onClick={() => selectWorld(world)}
                 onDoubleClick={() => enterWorld(world)}
                 onPointerEnter={() => setHoveredId(world.id)}
@@ -498,6 +579,23 @@ export function GalaxyExplorer({
           ))}
         </div>
         </div>
+        ) : null}
+        <svg className="glass-defs" aria-hidden="true">
+          <filter id="cockpit-refract" x="-8%" y="-8%" width="116%" height="116%" colorInterpolationFilters="sRGB">
+            <feTurbulence type="turbulence" baseFrequency="0.007 0.014" numOctaves="2" seed="8" result="noise" />
+            <feGaussianBlur in="noise" stdDeviation="1.4" result="map" />
+            <feDisplacementMap in="SourceGraphic" in2="map" scale="14" xChannelSelector="R" yChannelSelector="B" />
+          </filter>
+          <filter id="rim-refract" x="-40%" y="-40%" width="180%" height="180%" colorInterpolationFilters="sRGB">
+            <feTurbulence type="fractalNoise" baseFrequency="0.035" numOctaves="1" seed="4" result="noise" />
+            <feDisplacementMap in="SourceGraphic" in2="noise" scale="12" xChannelSelector="R" yChannelSelector="G" />
+          </filter>
+        </svg>
+        <div className="cockpit-glass" aria-hidden="true" />
+        <div className="vessel-mark" aria-hidden="true">
+          <img src="/universe/start.png?v=rear" alt="" width={3840} height={6693} />
+        </div>
+        <div className="cine-grain" aria-hidden="true" />
         <div className="flare" aria-hidden="true" />
         <div className="reel reel--top" aria-hidden="true" />
         <div className="reel reel--bottom" aria-hidden="true" />
@@ -542,20 +640,25 @@ export function GalaxyExplorer({
           </button>
         </div>
       ) : null}
+      <div className="frames" role="tablist" aria-label="Zoom into a field">
+        {(["cluster", "family", "void", "all"] as const).map((id) => (
+          <button key={id} type="button" role="tab" aria-selected={frame === id} className={frame === id ? "is-on" : ""} onClick={() => look(id)}>
+            {id === "all" ? "WHOLE GALAXY" : id === "cluster" ? "THE CLUSTER" : id === "family" ? "THE CONSTELLATION" : "THE VOID"}
+          </button>
+        ))}
+      </div>
       <div className="galaxy-controls" aria-label="Galaxy controls">
         <button type="button" onClick={() => setView((current) => ({ ...current, zoom: clampZoom(current.zoom + 0.12) }))} aria-label="Zoom in">+</button>
         <button type="button" onClick={() => setView((current) => ({ ...current, zoom: clampZoom(current.zoom - 0.12) }))} aria-label="Zoom out">−</button>
         <button type="button" onClick={recenter}>CENTER</button>
-        <button type="button" className={constellations ? "is-on" : ""} onClick={() => setConstellations((value) => !value)}>GROUPS</button>
-        <button type="button" className={contrast ? "is-on" : ""} onClick={() => setContrast((value) => !value)}>CONTRAST</button>
       </div>
       <p className="galaxy-help">
         <span>DRAG · PINCH · SCROLL · DOUBLE-CLICK TO OPEN</span>
-        <span>ZOOM {Math.round(zoom * 100)}% · {depthLabel}</span>
-        <span>{worldSignal ? `${worldSignal.location} / ${worldSignal.vibe.toUpperCase()}` : "ORIGIN SIGNAL / NIGHT ORBIT"}</span>
+        <span>ZOOM {Math.round(view.zoom * 100)}%{focus ? ` · ${depthLabel}` : ""}</span>
+        <span>{worldSignal ? `${worldSignal.location} / ${worldSignal.vibe.toUpperCase()}` : passenger ? `${passenger.name} / ABOARD` : "ABOARD THE SHIP"}</span>
       </p>
       <aside className="missions" aria-label="Current missions">
-        <p>CURRENTLY IN ORBIT</p>
+        <p>ON THE JOURNEY</p>
         {currentMissions.map((mission) => {
           const world = findWorld(mission.worldId);
           if (!world) return null;
@@ -566,7 +669,7 @@ export function GalaxyExplorer({
                 <b className={isWordmark(world.name) ? "wordmark" : undefined}>{world.name}</b>
                 <small>{mission.detail}</small>
               </span>
-              <em>{mission.status}</em>
+              <em>{growthOf(mission.worldId).stage}</em>
             </button>
           );
         })}
@@ -577,20 +680,58 @@ export function GalaxyExplorer({
             CLOSE
           </button>
           <p className="eyebrow">
-            {fieldTitle[worldField(selected.id)]} / {selected.type.toUpperCase()} / {selected.status}
+            {fieldTitle[worldField(selected.id)]} / {selected.type.toUpperCase()} / {growthOf(selected.id).stage} {growthOf(selected.id).formed}%
           </p>
           <h2 className={isWordmark(selected.name) ? "wordmark" : undefined}>{selected.name}</h2>
-          {parentWorld(selected.id) ? (
-            <p className="eyebrow">UNDER {parentWorld(selected.id)?.name}</p>
-          ) : null}
-          <span className="chip" style={{ "--accent": selected.color } as CSSProperties}>
-            {selected.category}
-          </span>
+          <p className="eyebrow">NOW</p>
+          <p>{growthOf(selected.id).now}</p>
+          <div className="growth-bar" aria-hidden="true" style={{ "--accent": selected.color } as CSSProperties}>
+            <i style={{ width: `${growthOf(selected.id).formed}%` }} />
+          </div>
+          <ul className="growth-log">
+            {growthOf(selected.id).marks.map((mark) => (
+              <li key={mark.when}>
+                <b>{mark.when}</b>
+                <span>{mark.change}</span>
+              </li>
+            ))}
+          </ul>
+          <p className="eyebrow">HOW IT CONNECTS</p>
           <p>{selected.description}</p>
+          {parentWorld(selected.id) ? (
+            <p className="eyebrow">
+              THROUGH{" "}
+              <button type="button" className="text-link" onClick={() => {
+                const parent = parentWorld(selected.id);
+                if (parent) selectWorld(parent);
+              }}>
+                {parentWorld(selected.id)?.name}
+              </button>
+            </p>
+          ) : (
+            <p className="eyebrow">OFF THE SHIP</p>
+          )}
+          <div className="connect-row">
+            {selected.children.map((name) => {
+              const child = worldByName(name);
+              if (!child) return null;
+              return (
+                <button key={child.id} type="button" className="text-link" onClick={() => selectWorld(child)}>
+                  {worldLabel(child)}
+                </button>
+              );
+            })}
+          </div>
           <blockquote>{worldMaterials[selected.id]?.observation}</blockquote>
-          <button type="button" className="enter" onClick={() => enterWorld(selected)} disabled={Boolean(departing)}>
-            {departing ? "APPROACHING" : "OPEN WORLD"} <b>→</b>
-          </button>
+          {selected.url.startsWith("http") ? (
+            <a className="enter" href={selected.url} target="_blank" rel="noreferrer">
+              {selected.url.replace(/^https:\/\//, "")} <b>↗</b>
+            </a>
+          ) : (
+            <button type="button" className="enter" onClick={() => enterWorld(selected)} disabled={Boolean(departing)}>
+              {departing ? "APPROACHING" : "OPEN WORLD"} <b>→</b>
+            </button>
+          )}
         </aside>
       )}
       {searchOpen && (
@@ -644,7 +785,7 @@ export function GalaxyExplorer({
                     >
                       <i style={{ background: world.color }} />
                       <span className={isWordmark(world.name) ? "wordmark" : undefined}>{world.name}</span>
-                      <em>{world.type.toUpperCase()}</em>
+                      <em>{growthOf(world.id).stage} {growthOf(world.id).formed}%</em>
                     </button>
                   ))}
               </div>
@@ -653,19 +794,46 @@ export function GalaxyExplorer({
         </section>
       )}
       {aboutOpen && (
-        <section className="overlay overlay-about" role="dialog" aria-modal="true" aria-label="About fourtee2">
+        <section className="overlay overlay-about" role="dialog" aria-modal="true" aria-label="About vecta">
           <button type="button" className="overlay-close" onClick={() => setAboutOpen(false)}>CLOSE</button>
-          <p className="eyebrow">ABOUT / TRANSMISSION</p>
-          <h2>
-            ONE HOUSE.
-            <br />
-            THREE FIELDS.
-          </h2>
-          <blockquote>cdxi is a star, and the client work is part of that cluster. The fourtee2 family are planets. fleshsesh and what sits with it are new worlds, out in the void.</blockquote>
+          <p className="eyebrow">ABOUT</p>
+          <h2 className="wordmark">vecta</h2>
+          <p className="about-lede">A universe of brands, projects and ideas. Each one has a place, and that place changes as the work does.</p>
+          <div className="arrivals">
+            <p className="arrivals-count">
+              <strong>{arrivals.length}</strong>
+              <span>NEW ARRIVALS<br />STILL TAKING SHAPE</span>
+            </p>
+            <div className="arrival-list">
+              {arrivals.map((world) => (
+                <button
+                  key={world.id}
+                  type="button"
+                  onClick={() => {
+                    setSelectedId(world.id);
+                    setAboutOpen(false);
+                  }}
+                >
+                  <i style={{ background: world.color }} />
+                  {worldLabel(world)}
+                  <em>{growthOf(world.id).stage}</em>
+                </button>
+              ))}
+            </div>
+          </div>
           <div className="about-grid">
-            <span><b>CREATE</b>We build new things.</span>
-            <span><b>CONNECT</b>Worlds influence one another.</span>
-            <span><b>EXPLORE</b>Ideas are followed wherever they lead.</span>
+            <span>
+              <b>ETHOS</b>
+              Stay curious. Make the work. An idea does not have to wait for one job title.
+            </span>
+            <span>
+              <b>MISSION</b>
+              Give every project a place you can see, and let that place grow as the project grows.
+            </span>
+            <span>
+              <b>WHAT VECTA IS</b>
+              A house you can walk through. Client work is the cluster. Our brands are the constellation. New ideas are the void.
+            </span>
           </div>
         </section>
       )}
@@ -674,7 +842,14 @@ export function GalaxyExplorer({
 }
 
 function depthZ(reach: number) {
-  return [36, -8, -64][reach] ?? -64;
+  return 140 - reach * 110;
+}
+
+function reachLabel(depth: number) {
+  if (depth <= 0) return "NEAR FIELD";
+  if (depth === 1) return "MID FIELD";
+  if (depth === 2) return "DEEP FIELD";
+  return "FAR FIELD";
 }
 
 function clampZoom(value: number) {

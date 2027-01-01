@@ -1,13 +1,24 @@
 import { useEffect, useMemo, useState, type CSSProperties } from "react";
 import { Link } from "@tanstack/react-router";
-import { findWorld, galaxyRelationships, isWordmark, worldMaterials, worldSystems, type GalaxyWorld } from "@/lib/universe/catalog";
-import { CelestialBody } from "@/components/universe/CelestialBody";
+import { findWorld, galaxyRelationships, isWordmark, worldByName, worldMaterials, worldSystems, type GalaxyWorld } from "@/lib/universe/catalog";
+import { growthOf } from "@/lib/universe/growth";
+import { PlanetGlobe } from "@/components/universe/UniverseField";
 import { MediaWorld } from "@/components/universe/MediaWorld";
+import { FleshvuBrowser } from "@/components/universe/Fleshvu";
 import { getAtmosphereProfile, readWorldSignal, type WorldSignalSnapshot } from "@/lib/universe/atmosphere";
 
 function RelatedWorld({ world }: { world: GalaxyWorld }) {
   const className = isWordmark(world.name) ? "wordmark" : undefined;
-  if (world.url === "/travel") return <Link to="/travel" className={className}>{world.name}</Link>;
+  if (world.url.startsWith("http")) {
+    return <a href={world.url} className={className} target="_blank" rel="noreferrer">{world.name}</a>;
+  }
+  if (world.id === "music" || world.id === "others") {
+    return (
+      <Link to="/worlds/$slug" params={{ slug: "fourtee2media" }} hash={world.id === "music" ? "studio" : "podcasts"} className={className}>
+        {world.name}
+      </Link>
+    );
+  }
   if (world.url === "/music") return <Link to="/music" className={className}>{world.name}</Link>;
   if (world.url === "/you") return <Link to="/you" className={className}>{world.name}</Link>;
   return (
@@ -48,6 +59,7 @@ export function WorldView({ slug }: { slug: string }) {
   }
 
   if (world.id === "fourtee2media") return <MediaWorld />;
+  if (world.id === "fleshvu") return <FleshvuBrowser />;
 
   const links = galaxyRelationships.filter((link) => link.source === world.id || link.target === world.id);
   const style = {
@@ -60,7 +72,7 @@ export function WorldView({ slug }: { slug: string }) {
     <main className="world" style={style}>
       <header className="site-header">
         <Link to="/" search={{ galaxy: 1 }} className="wordmark">
-          fourtee2
+          vecta
         </Link>
         <p className="header-note">
           {world.type.toUpperCase()} / {world.name}
@@ -70,23 +82,47 @@ export function WorldView({ slug }: { slug: string }) {
         </Link>
       </header>
       <section className="world-hero">
-        <div className="world-orb" aria-hidden="true">
-          <CelestialBody world={world} />
+        <div className="world-orb">
+          <PlanetGlobe world={world} />
         </div>
         <div>
           <p className="eyebrow">
-            {world.type.toUpperCase()} / {world.status} / {world.category}
+            {world.type.toUpperCase()} / {growthOf(world.id).stage} / {growthOf(world.id).formed}%
           </p>
           <h1 className={isWordmark(world.name) ? "wordmark" : undefined}>{world.name}</h1>
           <blockquote>{material.observation}</blockquote>
           <p>{material.fieldNote}</p>
           <p className="eyebrow">{signal ? `${signal.location} / ${signal.vibe.toUpperCase()}` : "ORIGIN / NIGHT ORBIT"}</p>
-          {world.url !== `/worlds/${world.id}` && (
-            <Link to={world.url === "/travel" ? "/travel" : world.url === "/music" ? "/music" : "/you"} className="enter">
+          {world.url.startsWith("http") ? (
+            <a className="enter" href={world.url} target="_blank" rel="noreferrer">OPEN LIVE FIELD</a>
+          ) : world.id === "music" || world.id === "others" ? (
+            <Link to="/worlds/$slug" params={{ slug: "fourtee2media" }} hash={world.id === "music" ? "studio" : "podcasts"} className="enter">
               OPEN LIVE FIELD
             </Link>
-          )}
+          ) : world.url !== `/worlds/${world.id}` ? (
+            <Link to={world.url === "/music" ? "/music" : "/you"} className="enter">
+              OPEN LIVE FIELD
+            </Link>
+          ) : null}
         </div>
+      </section>
+      <section className="systems">
+        <div className="section-head">
+          <p className="eyebrow">CHANGE</p>
+          <span>SINCE {growthOf(world.id).since}</span>
+        </div>
+        <p>{growthOf(world.id).now}</p>
+        <div className="growth-bar" aria-hidden="true">
+          <i style={{ width: `${growthOf(world.id).formed}%` }} />
+        </div>
+        <ul className="growth-log">
+          {growthOf(world.id).marks.map((mark) => (
+            <li key={mark.when}>
+              <b>{mark.when}</b>
+              <span>{mark.change}</span>
+            </li>
+          ))}
+        </ul>
       </section>
       <section className="systems">
         <div className="section-head">
@@ -107,9 +143,11 @@ export function WorldView({ slug }: { slug: string }) {
           ))}
         </div>
         <div className="nodes">
-          {world.children.map((child) => (
-            <span key={child}>{child}</span>
-          ))}
+          {world.children.map((child) => {
+            const match = worldByName(child);
+            if (!match) return <span key={child}>{child}</span>;
+            return <RelatedWorld key={child} world={match} />;
+          })}
         </div>
       </section>
       <section className="relations">
@@ -132,7 +170,7 @@ export function WorldView({ slug }: { slug: string }) {
       <footer className="site-footer">
         <p>END OF WORLD VIEW</p>
         <Link to="/" search={{ galaxy: 1 }} className="wordmark">
-          fourtee2
+          vecta
         </Link>
       </footer>
     </main>

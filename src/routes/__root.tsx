@@ -3,7 +3,7 @@ import { AuthProvider } from "@/lib/auth/provider";
 import { PreviewHostBridge } from "@/components/preview-host-bridge";
 import appCss from "../styles.css?url";
 
-const APP_NAME = "fourtee2 — A Brand Universe";
+const APP_NAME = "vecta — A Universe";
 
 function shareHost() {
   const raw = String(
@@ -30,7 +30,7 @@ export const Route = createRootRoute({
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1" },
       { title: APP_NAME },
-      { name: "description", content: "fourtee2 — a brand universe for travel, music and you." },
+      { name: "description", content: "vecta — a universe. The constellation, the client cluster, and the worlds still being made." },
       { name: "theme-color", content: "#030405" },
       ...(xBanner ? [{ property: "x:game:image", content: xBanner }] : []),
     ],
@@ -58,6 +58,11 @@ export const Route = createRootRoute({
         <AuthProvider>
           <Outlet />
         </AuthProvider>
+        <script
+          defer
+          src="https://widget.thunderbolt.com/"
+          data-id="1689498afa308eb063eba65d880cacd15459e06c1ec6702f406f7e9d6df752cb"
+        />
         <Scripts />
       </body>
     </html>
